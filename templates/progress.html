@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Анализ мема - Прогресс</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+        }
+        .progress-bar {
+            width: 0%;
+            height: 30px;
+            background-color: #4CAF50;
+            border-radius: 5px;
+            transition: width 0.3s;
+        }
+        .progress-container {
+            width: 80%;
+            margin: 20px auto;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        #percent {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        #currentStage {
+            color: #666;
+            margin: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Анализ изображения</h1>
+    
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <div id="percent">0%</div>
+    <div id="currentStage">Инициализация...</div>
+    <div id="debug"></div>
+
+    <script>
+        const scanId = '{{ scan_id }}';
+        console.log('Scan ID:', scanId);
+        
+        function updateProgress() {
+            console.log('Запрос прогресса...');
+            
+            fetch(`/progress/${scanId}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Получены данные:', data);
+                    
+                    const percent = data.percent || 0;
+                    document.getElementById('percent').innerHTML = percent + '%';
+                    document.getElementById('progressBar').style.width = percent + '%';
+                    
+                    if (data.current_stage) {
+                        document.getElementById('currentStage').innerHTML = 'Текущий этап: ' + data.current_stage;
+                    }
+                    
+                    if (data.completed === true) {
+                        console.log('Анализ завершен!');
+                        window.location.href = '/result/' + scanId;
+                    }
+                    
+                    document.getElementById('debug').innerHTML = 'Последнее обновление: ' + new Date().toLocaleTimeString();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    document.getElementById('debug').innerHTML = 'Ошибка: ' + error;
+                });
+        }
+        
+        setInterval(updateProgress, 1000);
+        updateProgress();
+    </script>
+</body>
+</html>

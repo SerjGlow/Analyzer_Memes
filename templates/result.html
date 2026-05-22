@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты анализа - Meme Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        
+        .back-btn:hover {
+            background: #5a67d8;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .verdict {
+            text-align: center;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .verdict.danger {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+        
+        .verdict.warning {
+            background: linear-gradient(135deg, #ffa502, #ff7f50);
+            color: white;
+        }
+        
+        .verdict.safe {
+            background: linear-gradient(135deg, #20bf6b, #0fb9b1);
+            color: white;
+        }
+        
+        .verdict h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+        
+        .risk-score {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        
+        .warnings {
+            margin-top: 15px;
+            text-align: left;
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .warnings li {
+            margin: 8px 0;
+            list-style: none;
+        }
+        
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .badge.danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        
+        .badge.warning {
+            background: #ffa502;
+            color: white;
+        }
+        
+        .badge.success {
+            background: #20bf6b;
+            color: white;
+        }
+        
+        .badge.info {
+            background: #667eea;
+            color: white;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .ocr-item {
+            background: #f8f9fa;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .ocr-confidence {
+            font-size: 12px;
+            color: #28a745;
+            margin-top: 5px;
+        }
+        
+        .url-item {
+            font-family: monospace;
+            background: #f1f3f5;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 5px;
+            word-break: break-all;
+        }
+        
+        .suspicious {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 10px;
+            margin-top: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        
+        .lsb-canvas {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+        }
+        
+        .lsb-canvas canvas {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: #f0f0f0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            transition: width 0.5s;
+        }
+        
+        .stat-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            background: #f8f9fa;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .recommendation-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+        
+        @media (max-width: 768px) {
+            .result-card {
+                padding: 20px;
+            }
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .verdict h2 {
+                font-size: 1.3em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-btn">← На главную</a>
+        
+        {% if error %}
+        <div class="result-card">
+            <div class="verdict danger">
+                <h2>⚠️ Ошибка</h2>
+                <p>{{ error }}</p>
+            </div>
+        </div>
+        {% else %}
+        
+        <div class="result-card">
+            {% if result.verdict %}
+            <div class="verdict {{ result.verdict.type }}">
+                <h2>{{ result.verdict.text }}</h2>
+                <div class="risk-score">Риск: {{ result.verdict.risk_score }}%</div>
+                {% if result.verdict.warnings %}
+                <div class="warnings">
+                    <strong>⚠️ Обнаружено:</strong>
+                    <ul>
+                        {% for warning in result.verdict.warnings %}
+                        <li>{{ warning }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% if image_path %}
+            <div class="section" style="text-align: center;">
+                <h3>🖼️ Анализируемое изображение</h3>
+                <img
+                    src="{{ image_path }}"
+                    alt="Analyzed image"
+                    class="image-preview"
+                    id="originalImage"
+                    loading="lazy"
+                    onerror="console.error('Ошибка загрузки изображения:', this.src)"
+                >
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if result.lsb_analysis and result.lsb_analysis.lsb_distribution %}
+        <div class="result-card">
+            <div class="section">
+                <h3>🎨 Визуализация LSB-плоскостей</h3>
+                <p><small>Наименее значащие биты (Least Significant Bits) - где скрывается информация</small></p>
+                <div class="grid-3" style="text-align: center; margin-top: 20px;">
+                    <div class="lsb-canvas">
+                        <canvas id="redLSB" width="200" height="200"></canvas>
+                        <p><strong>🔴 Красный канал</strong><br>
+                        <small>НЗБ: {{ "%.1f"|format(result.lsb_analysis.lsb_distribution.red * 100) }}% единиц</small></p>
+                    </div>
+                    <div class="lsb-canvas">
+                        <canvas id="greenLSB" width="200" height="200"></canvas>
+                        <p><strong>🟢 Зеленый канал</strong><br>
+                        <small>НЗБ: {{ "%.1f"|format(result.lsb_analysis.lsb_distribution.green * 100) }}% единиц</small></p>
+                    </div>
+                    <div class="lsb-canvas">
+                        <canvas id="blueLSB" width="200" height="200"></canvas>
+                        <p><strong>🔵 Синий канал</strong><br>
+                        <small>НЗБ: {{ "%.1f"|format(result.lsb_analysis.lsb_distribution.blue * 100) }}% единиц</small></p>
+                    </div>
+                </div>
+                <div class="recommendation-box" style="margin-top: 15px;">
+                    <strong>💡 Что это значит:</strong><br>
+                    {% if result.lsb_analysis.anomaly_detected %}
+                    <span style="color: #d32f2f;">⚠️ LSB-слои имеют аномальную структуру - это может указывать на наличие скрытых данных!</span><br>
+                    Идеальное распределение НЗБ должно быть близко к 50% (случайный шум). Отклонение указывает на стенографию.
+                    {% else %}
+                    <span style="color: #388e3c;">✅ LSB-слои выглядят как случайный шум - признак чистого изображения.</span><br>
+                    Распределение НЗБ близко к 50%, что характерно для не модифицированных изображений.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="grid-2">
+            <div class="result-card">
+                <div class="section">
+                    <h3>🔒 LSB-анализ (стенография)</h3>
+                    {% if result.lsb_analysis and result.lsb_analysis.lsb_distribution %}
+                        <p><strong>Аномалии:</strong> 
+                            <span class="badge {{ 'danger' if result.lsb_analysis.anomaly_detected else 'success' }}">
+                                {{ "Обнаружены" if result.lsb_analysis.anomaly_detected else "Не обнаружены" }}
+                            </span>
+                        </p>
+                        <p><strong>Степень аномалии:</strong> {{ "%.3f"|format(result.lsb_analysis.risk_score) }}</p>
+                        
+                        <div class="progress-bar">
+
+                            {% set raw_value = result.lsb_analysis.get('risk_score', 0) %}
+                            {% set safe_value = raw_value if 0 <= raw_value <= 1 else 0 %}
+                            {% set percent = safe_value * 100 %}
+                        
+                            <div
+                                class="progress-fill"
+                                style="width: {{ "%.1f"|format(percent) }}%;"
+                                aria-valuenow="{{ "%.1f"|format(percent) }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                role="progressbar"
+                                title="LSB риск: {{ "%.1f"|format(percent) }}%"
+                            >
+                                {{ "%.1f"|format(percent) }}%
+                            </div>
+                        
+                        </div>
+                        
+                        {% if result.lsb_analysis.get('lsb_distribution') %}
+
+                        <p><strong>Распределение LSB:</strong></p>
+
+                        <ul>
+                            <li>
+                                Красный:
+                                {{ "%.1f"|format(result.lsb_analysis.lsb_distribution.red * 100) }}% единиц
+                            </li>
+
+                            <li>
+                                Зеленый:
+                                {{ "%.1f"|format(result.lsb_analysis.lsb_distribution.green * 100) }}% единиц
+                            </li>
+
+                            <li>
+                                Синий:
+                                {{ "%.1f"|format(result.lsb_analysis.lsb_distribution.blue * 100) }}% единиц
+                            </li>
+                        </ul>
+
+                        {% else %}
+
+                        <p>LSB-распределение недоступно</p>
+
+                        {% endif %}
+                        {% if result.lsb_analysis.recommendation %}
+                        <div class="recommendation-box">
+                            <strong>📋 Рекомендации:</strong><br>
+                            {% for rec in result.lsb_analysis.recommendation %}
+                            • {{ rec }}<br>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        {% if result.hidden_message_sequential %}
+                            <div style="margin-top: 15px; background: #fff3cd; padding: 10px; border-radius: 8px;">
+                                <strong>📨 Найдено скрытое сообщение (последовательное):</strong>
+                                <p style="margin-top: 8px; word-break: break-all; background: white; padding: 8px; border-radius: 5px; font-family: monospace;">
+                                    {{ result.hidden_message_sequential }}
+                                </p>
+                            </div>
+                        {% endif %}
+                        
+                        {% if result.hidden_message_random_lsb %}
+                            <div style="margin-top: 15px; background: #ffe0b2; padding: 10px; border-radius: 8px;">
+                                <strong>🎲 Найдено скрытое сообщение (RandomLSB):</strong>
+                                <p style="margin-top: 8px; word-break: break-all; background: white; padding: 8px; border-radius: 5px; font-family: monospace;">
+                                    {{ result.hidden_message_random_lsb }}
+                                </p>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <p>Данные недоступны</p>
+                    {% endif %}
+                </div>
+                
+                {% if result.chi_square_analysis %}
+                <div class="section">
+                    <h3>📊 χ²-тест (хи-квадрат)</h3>
+                    <p><strong>Вероятность наличия скрытых данных:</strong> 
+                        <span class="badge {{ 'danger' if result.chi_square_analysis.overall_suspicious else 'success' }}">
+                            {{ "Высокая" if result.chi_square_analysis.overall_suspicious else "Низкая" }}
+                        </span>
+                    </p>
+                    <div class="progress-bar">
+                        {% set raw_p_value = result.chi_square_analysis.get('overall_p_value', 0) %}
+                        {% set safe_p_value = raw_p_value if raw_p_value >= 0 and raw_p_value <= 1 else 0 %}
+                        {% set percent = safe_p_value * 100 %}
+
+                        <div
+                            class="progress-fill"
+                            style="width: {{ "%.1f"|format(percent) }}%;"
+                            aria-valuenow="{{ percent }}"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            role="progressbar"
+                        >
+                            {{ "%.1f"|format(percent) }}%
+                        </div>
+                    </div>
+                    <p><small>p-value > 0.5 указывает на наличие стенографии</small></p>
+                    <div class="grid-3" style="margin-top: 10px;">
+                        <div class="stat-badge">🔴 Красный: p={{ "%.3f"|format(result.chi_square_analysis.channels.red.p_value) }}</div>
+                        <div class="stat-badge">🟢 Зеленый: p={{ "%.3f"|format(result.chi_square_analysis.channels.green.p_value) }}</div>
+                        <div class="stat-badge">🔵 Синий: p={{ "%.3f"|format(result.chi_square_analysis.channels.blue.p_value) }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if result.rs_analysis %}
+                <div class="section">
+                    <h3>🔬 RS-стегоанализ</h3>
+                    <p><strong>Скрытые данные обнаружены:</strong> 
+                        <span class="badge {{ 'danger' if result.rs_analysis.hidden_data_detected else 'success' }}">
+                            {{ "Да" if result.rs_analysis.hidden_data_detected else "Нет" }}
+                        </span>
+                    </p>
+                    <p><strong>Оценка объема скрытых данных:</strong> {{ "%.1f"|format(result.rs_analysis.average_hidden_ratio * 100) }}% от вместимости</p>
+                    <div class="progress-bar">
+                        {% set raw_ratio = result.rs_analysis.get('average_hidden_ratio', 0) %}
+                        {% set safe_ratio = raw_ratio if raw_ratio >= 0 and raw_ratio <= 1 else 0 %}
+                        {% set percent = safe_ratio * 100 %}
+                    
+                        <div
+                            class="progress-fill"
+                            style="width: {{ "%.1f"|format(percent) }}%;"
+                            aria-valuenow="{{ percent }}"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            role="progressbar"
+                            title="Среднее скрытое соотношение: {{ "%.1f"|format(percent) }}%"
+                        >
+                            {{ "%.1f"|format(percent) }}%
+                        </div>
+                    </div>
+                    <p><small>RS-анализ эффективен против RandomLSB и дает точную оценку объема</small></p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="result-card">
+                <div class="section">
+                    <h3>📝 Извлеченный текст (OCR)</h3>
+                    {% if result.ocr_texts and result.ocr_texts|length > 0 %}
+                        {% for item in result.ocr_texts %}
+                        <div class="ocr-item">
+                            {{ item.text }}
+                            <div class="ocr-confidence">достоверность: {{ item.confidence }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p>Текст не обнаружен</p>
+                    {% endif %}
+                </div>
+                
+                <div class="section">
+                    <h3>🔗 Найденные URL</h3>
+                    {% if result.hidden_urls and result.hidden_urls|length > 0 %}
+                        {% for url_item in result.hidden_urls %}
+                        <div class="url-item {{ 'suspicious' if url_item.is_suspicious else '' }}">
+                            <a href="{{ url_item.url }}" target="_blank" rel="noopener noreferrer">{{ url_item.url }}</a>
+                            {% if url_item.is_suspicious %}
+                                <span class="badge danger">Подозрительная</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p>URL не найдены</p>
+                    {% endif %}
+                </div>
+                
+                <div class="section">
+                    <h3>🕷️ Сканирование источника</h3>
+                    {% if result.source_url_scan and result.source_url_scan.status != 'failed' %}
+                        <p><strong>Заголовок:</strong> {{ result.source_url_scan.title }}</p>
+                        <p><strong>Найдено ссылок:</strong> {{ result.source_url_scan.links_count }}</p>
+                        <p><strong>Iframe:</strong> {{ "Есть" if result.source_url_scan.has_iframes else "Нет" }}</p>
+                        <p><strong>Внешних скриптов:</strong> {{ result.source_url_scan.external_scripts|length if result.source_url_scan.external_scripts else 0 }}</p>
+                        {% if result.source_url_scan.is_suspicious %}
+                            <span class="badge danger">Подозрительный источник</span>
+                        {% endif %}
+                    {% elif result.source_url_scan %}
+                        <p class="badge warning">Ошибка сканирования: {{ result.source_url_scan.error }}</p>
+                    {% else %}
+                        <p>Сканирование не выполнялось</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="result-card">
+            <div class="section">
+                <h3>📋 Итоговое резюме анализа</h3>
+                <div class="grid-2">
+                    <div>
+                        <p><strong>Методы анализа:</strong></p>
+                        <ul style="margin-left: 20px;">
+                            <li>✅ Базовый LSB-анализ распределения</li>
+                            <li>✅ χ²-тест (хи-квадрат)</li>
+                            <li>✅ RS-стегоанализ (Regular/Singular)</li>
+                            <li>✅ OCR извлечение текста</li>
+                            <li>✅ Сканирование вредоносных URL</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p><strong>Рекомендации:</strong></p>
+                        {% if result.verdict and result.verdict.risk_score >= 60 %}
+                        <ul style="margin-left: 20px; color: #d32f2f;">
+                            <li>⚠️ НЕ открывайте найденные ссылки</li>
+                            <li>⚠️ Изображение содержит скрытые данные</li>
+                            <li>⚠️ Рекомендуется удалить изображение</li>
+                        </ul>
+                        {% elif result.verdict and result.verdict.risk_score >= 30 %}
+                        <ul style="margin-left: 20px; color: #ff9800;">
+                            <li>⚡ Будьте осторожны с этим изображением</li>
+                            <li>⚡ Проверьте найденные URL через VirusTotal</li>
+                            <li>⚡ Рассмотрите возможность удаления метаданных</li>
+                        </ul>
+                        {% else %}
+                        <ul style="margin-left: 20px; color: #4caf50;">
+                            <li>✅ Изображение безопасно</li>
+                            <li>✅ Скрытых данных не обнаружено</li>
+                            <li>✅ Можно использовать без опасений</li>
+                        </ul>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% endif %}
+    </div>
+    
+    <script>
+        async function loadAndExtractLSB(imagePath) {
+
+            return new Promise((resolve, reject) => {
+
+                const img = new Image();
+
+                img.onload = () => {
+
+                    const canvas = document.createElement('canvas');
+
+                    canvas.width = 200;
+                    canvas.height = 200;
+
+                    const ctx = canvas.getContext('2d');
+
+                    ctx.drawImage(img, 0, 0, 200, 200);
+
+                    try {
+
+                        const imageData = ctx.getImageData(0, 0, 200, 200);
+
+                        resolve(imageData);
+
+                    } catch (e) {
+
+                        console.error("Ошибка getImageData:", e);
+
+                        reject(e);
+                    }
+                };
+
+                img.onerror = (e) => {
+
+                    console.error("Ошибка загрузки изображения:", e);
+
+                    reject(new Error("Не удалось загрузить изображение"));
+                };
+
+                img.src = imagePath;
+            });
+            }
+        
+        function extractLSBChannel(imageData, channel) {
+            const lsbCanvas = document.createElement('canvas');
+            lsbCanvas.width = 200;
+            lsbCanvas.height = 200;
+            const lsbCtx = lsbCanvas.getContext('2d');
+            const lsbData = lsbCtx.createImageData(200, 200);
+            
+            for (let i = 0; i < imageData.data.length; i += 4) {
+                const pixelValue = imageData.data[i + channel];
+                const lsb = pixelValue & 1;
+                const colorValue = lsb * 255;
+                
+                lsbData.data[i] = colorValue;
+                lsbData.data[i + 1] = colorValue;
+                lsbData.data[i + 2] = colorValue;
+                lsbData.data[i + 3] = 255;
+            }
+            return lsbData;
+        }
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            const imgElement = document.getElementById('originalImage');
+            if (!imgElement) return;
+            
+            const imagePath = imgElement.src;
+            if (!imagePath) return;
+            
+            try {
+                const imageData = await loadAndExtractLSB(imagePath);
+                
+                const redCanvas = document.getElementById('redLSB');
+
+                if (redCanvas) {
+
+                    redCanvas
+                        .getContext('2d')
+                        .putImageData(
+                            extractLSBChannel(imageData, 0),
+                            0,
+                            0
+                        );
+                }
+
+                const greenCanvas = document.getElementById('greenLSB');
+
+                if (greenCanvas) {
+
+                    greenCanvas
+                        .getContext('2d')
+                        .putImageData(
+                            extractLSBChannel(imageData, 1),
+                            0,
+                            0
+                        );
+                }
+
+                const blueCanvas = document.getElementById('blueLSB');
+
+                if (blueCanvas) {
+
+                    blueCanvas
+                        .getContext('2d')
+                        .putImageData(
+                            extractLSBChannel(imageData, 2),
+                            0,
+                            0
+                        );
+                }
+                
+                console.log('✅ LSB визуализированы');
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        });
+    </script>
+</body>
+</html>
